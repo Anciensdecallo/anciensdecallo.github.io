@@ -91,8 +91,37 @@
       <fieldset>
         <legend>Ton parcours à Callo</legend>
         <div class="grid">
-          <div><label class="f" for="annee">Année de promo <i>*</i></label><input type="number" id="annee" name="annee" min="1950" max="2027" placeholder="ex. 1996" inputmode="numeric" required></div>
-          <div><label class="f" for="classe">Classe <em>(facultatif)</em></label><input type="text" id="classe" name="classe" placeholder="ex. 1re TE, BTS CCST" maxlength="40"></div>
+          <div><label class="f" for="annee">Année de promo <i>*</i></label>
+            <input type="text" id="annee" name="annee" list="liste-annees" inputmode="numeric" placeholder="1996, ou « Bac 1996 »" maxlength="40" required>
+            <datalist id="liste-annees"></datalist>
+          </div>
+          <div><label class="f" for="classe">Classe <em>(au choix, ou votre propre intitulé)</em></label>
+            <input type="text" id="classe" name="classe" list="liste-classes" placeholder="1re TE, BTS CCST, ou ce que vous voulez" maxlength="60">
+            <datalist id="liste-classes">
+              <option>CAP Maintenance des véhicules</option>
+              <option>CAP Conducteur d'installations de production</option>
+              <option>Bac Pro Maintenance des véhicules</option>
+              <option>Bac Pro Aéronautique</option>
+              <option>Bac Pro Électricité</option>
+              <option>Bac Pro Maintenance des systèmes</option>
+              <option>Bac Pro Technicien en réalisation de produits</option>
+              <option>FCIL FTSMI Structure métallique</option>
+              <option>FCIL Mécanique de précision</option>
+              <option>FCIL MCPM Mécanique de compétition</option>
+              <option>Bac Général &amp; Technologique</option>
+              <option>BTS CCST</option>
+              <option>BTS MV</option>
+              <option>BTS ELT</option>
+              <option>BTS CPRP</option>
+              <option>CPGE ATS</option>
+              <option>Bachelor</option>
+              <option>Filière historique (Bac F1/F3, BEP, CAP ajusteur, MC…)</option>
+              <option>1re TE</option>
+              <option>Terminale TE</option>
+              <option>3e prépa-métiers</option>
+              <option>Autre</option>
+            </datalist>
+          </div>
           <div><label class="f" for="age">Âge <em>(facultatif)</em></label><input type="number" id="age" name="age" min="5" max="110" inputmode="numeric" placeholder="ex. 45"></div>
         </div>
       </fieldset>
@@ -176,6 +205,30 @@ if (ecole === "lycee") {
 }
 
 /* ---------- mêmes règles de nommage que le script Google ---------- */
+/* Années proposées : de 2027 à 1950, la plus récente d'abord. */
+(function () {
+  const dl = document.getElementById("liste-annees");
+  for (let a = 2027; a >= 1950; a--) {
+    const o = document.createElement("option");
+    o.value = String(a);
+    dl.appendChild(o);
+  }
+})();
+
+/* Même règle que le script : on garde la première année plausible.
+   « Bac 1996 », « 1996 :BEP électrotechnique », « 96 » -> 1996. */
+const anneeNormalisee = (txt) => {
+  const m = String(txt || "").match(/(19[5-9]\d|20[0-2]\d)/);
+  if (m) return m[1];
+  const d = String(txt || "").match(/\b(\d{2})\b/);
+  if (d) {
+    const n = parseInt(d[1], 10);
+    if (n >= 50 && n <= 99) return "19" + d[1];
+    if (n <= 26) return "20" + ("0" + d[1]).slice(-2);
+  }
+  return "Annee a preciser";
+};
+
 const sansAccents = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const propre = (s) => sansAccents(s).replace(/[\\/:*?"<>|#%{}~&]/g, " ").replace(/\s+/g, " ").trim();
 const nomDossier = (nom, prenom) => {
@@ -217,7 +270,7 @@ function majNom() {
   if (!fichier) return;
   const v = (id) => document.getElementById(id).value;
   document.getElementById("nomFinal").textContent =
-    nomFichierFinal(v("annee").trim(), v("nom").trim(), v("prenom").trim(), v("classe").trim(), v("titre").trim(), extFinal);
+    nomFichierFinal(anneeNormalisee(v("annee")), v("nom").trim(), v("prenom").trim(), v("classe").trim(), v("titre").trim(), extFinal);
 }
 
 function lireFichier(blob) {
@@ -322,6 +375,11 @@ f.addEventListener("submit", async (e) => {
     return;
   }
   const v = (id) => document.getElementById(id).value.trim();
+  if (!/(19[5-9]\d|20[0-2]\d)\b/.test(v("annee")) && !/^\d{2}$/.test(v("annee"))) {
+    montrer("err", "Indique ton année de promo en quatre chiffres, par exemple 1996.");
+    document.getElementById("annee").focus();
+    return;
+  }
   const payload = {
     type: "photo",
     ref: ref,
@@ -333,7 +391,7 @@ f.addEventListener("submit", async (e) => {
     titre: v("titre"),
     commentaire: v("commentaire"),
     email: v("email").toLowerCase(),
-    nom_fichier: nomFichierFinal(v("annee"), v("nom"), v("prenom"), v("classe"), v("titre"), extFinal),
+    nom_fichier: nomFichierFinal(anneeNormalisee(v("annee")), v("nom"), v("prenom"), v("classe"), v("titre"), extFinal),
     fichier_mime: extFinal === ".pdf" ? "application/pdf" : "image/jpeg",
     fichier_ext: extFinal,
     fichier_donnees: base64,
@@ -357,8 +415,8 @@ f.addEventListener("submit", async (e) => {
     const h1 = document.querySelector("main h1");
     if (h1) h1.textContent = "Merci " + payload.prenom + " !";
     document.querySelector("main .lead").style.display = "none";
-    montrer("ok", "Ta photo est arrivée dans le Drive des anciens, rangée dans " + payload.annee
-      + " à ton nom. Elle sera imprimée et affichée le soir du 18 décembre."
+    montrer("ok", "Ta photo est arrivée dans le Drive des anciens, rangée dans "
+      + anneeNormalisee(payload.annee) + " à ton nom. Elle sera imprimée et affichée le soir du 18 décembre."
       + (confirme === false ? " (Si tu ne reçois pas d'accusé de réception d'ici ce soir, écris-nous.)" : ""));
     if (window.calloTrack) window.calloTrack("photo_ok", { annee: payload.annee });
   } catch (err) {
