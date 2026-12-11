@@ -175,3 +175,51 @@ avertissement est posé en note sur la cellule A1).
 - **Désinscription / RGPD** : les données reçues servent uniquement à
   l'organisation de l'AG et à l'annuaire des anciens, et sont conservées 3 ans
   après le dernier contact (mention déjà présente sur les formulaires).
+
+---
+
+## Mur de photos (page `mur-photos.html`, AG du 18/12/2026)
+
+La page de dépôt est **https://anciensdecallo.github.io/mur-photos.html**. Elle envoie le fichier au
+même script, avec `type: "photo"`. Le script le range dans le Drive du compte qui l'exécute :
+
+```
+Mur-Photos-18-12-26/
+└── 1996/
+    └── BOISSEL Florent/
+        ├── 1996 - BOISSEL Florent - 1re TE - Atelier mecanique 1994.jpg
+        └── fiche 1996 - BOISSEL Florent - 1re TE - Atelier mecanique 1994.jpg.txt
+```
+
+Le nom du fichier est construit à partir de ce que la personne saisit : **année, nom prénom, classe,
+titre du document**. Le commentaire libre est écrit dans la fiche, et tout est tracé dans un onglet
+**Photos** (date, référence, nom, prénom, année, classe, titre, fichier, taille, lien, e-mail,
+commentaire).
+
+### Ce qu'il faut faire, une fois
+
+1. **Coller le nouveau `Code.gs`** (ou `Code.txt`) dans le projet, *Ctrl+S*.
+2. **Redéployer** : *Déployer* → *Gérer les déploiements* → ✏️ → *Version : Nouvelle version* →
+   *Déployer*. L'URL `/exec` ne change pas, le site continue de fonctionner.
+3. **Autoriser Drive** : au premier envoi (ou en lançant une fonction depuis l'éditeur), Google
+   demande l'accès à vos fichiers Drive. C'est indispensable pour créer les dossiers et y écrire.
+   Si l'écran dit « Google n'a pas validé cette application », cliquer sur *Paramètres avancés* →
+   *Accéder à …* : c'est normal pour un script personnel.
+4. **Ajouter Timothée** dans la constante `PARTAGES_MUR` (adresse à compléter), puis redéployer.
+   Le dossier racine est partagé en **éditeurs** automatiquement au premier dépôt : sans cette
+   adresse, il n'a aucun accès.
+
+### Vérifier que ça marche
+
+- Déposer une photo depuis la page, avec une année et un titre.
+- Le dossier `Mur-Photos-18-12-26/1996/NOM Prénom/` doit apparaître, avec le fichier renommé.
+- L'onglet **Photos** de la feuille doit porter une ligne avec la référence `MP…`.
+- Contrôle à distance, sans donnée personnelle :
+  `…/exec?action=photo_ref&ref=MP…` → `{"ok":true,"trouve":true}`.
+
+### Limites
+
+- Une photo de téléphone est **réduite à 1800 px dans le navigateur** avant l'envoi (4 Mo → ~400 Ko).
+  Les PDF ne sont pas réduits : 15 Mo maximum.
+- Les fichiers comptent sur le quota du compte propriétaire du script (15 Go en gratuit).
+- Le dossier est partagé avec les personnes de `PARTAGES_MUR` ; **aucun lien public** n'est créé.

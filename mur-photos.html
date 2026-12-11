@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<!-- Mesure d'audience : Google Analytics n'est chargé qu'après accord explicite du visiteur. -->
+<script src="assets/js/consent.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Déposer ma photo · Mur des anciens de Callo</title>
+<meta name="description" content="Déposez une photo de votre promo : elle sera affichée sur le mur des anciens le soir de l'assemblée générale du 18 décembre 2026.">
+<meta name="robots" content="index,follow">
+<link rel="icon" href="assets/img/logo-polesup.jpg">
+<style>
+  :root{
+    --primary:#454F56; --accent:#7C8A1F; --accent-2:#B0C12C; --ink:#232A2E; --soft:#F5F7EA; --line:#DDE3AE; --bg:#EDEEE8; --muted:#67716B;
+  }
+  body.lycee{ --primary:#C8161D; --accent:#C8161D; --accent-2:#F6B7B9; --ink:#1E2F55; --soft:#FDF2F2; --line:#F2C6C8; --bg:#EEF1F6; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,Helvetica,sans-serif;line-height:1.5}
+  .shell{max-width:680px;margin:24px auto;background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.06)}
+  header{background:var(--primary);color:#fff;padding:20px 32px;display:flex;align-items:center;gap:14px}
+  header img{width:52px;height:52px;border-radius:8px;background:#fff;object-fit:cover}
+  header b{display:block;font-size:15px;letter-spacing:.3px}
+  header span{font-size:12px;opacity:.85}
+  main{padding:34px 32px 10px}
+  .kicker{color:var(--accent);font-size:12px;font-weight:bold;letter-spacing:1.2px;text-transform:uppercase}
+  h1{font-family:Georgia,'Times New Roman',serif;font-weight:normal;font-size:32px;line-height:1.15;margin:10px 0 12px}
+  .lead{color:#4C555A;margin:0 0 20px}
+  fieldset{border:0;padding:0;margin:26px 0 0}
+  legend{font-family:Georgia,serif;font-size:20px;margin-bottom:12px;padding:0}
+  legend small{font-family:Arial,sans-serif;font-size:12px;color:var(--muted);margin-left:6px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .full{grid-column:1/-1}
+  label.f{display:block;font-size:13px;font-weight:bold;margin-bottom:4px}
+  label.f i{color:var(--accent);font-style:normal}
+  label.f em{font-weight:normal;color:var(--muted);font-style:normal}
+  input[type=text],input[type=number],input[type=email],textarea{width:100%;padding:12px;border:1px solid #CfD4D0;border-radius:10px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}
+  textarea{min-height:96px;resize:vertical}
+  input:focus,textarea:focus{outline:2px solid var(--accent-2);border-color:var(--primary)}
+  /* --- zone de dépôt --- */
+  .drop{display:block;border:2px dashed #C6CCC4;border-radius:14px;padding:22px;text-align:center;background:#FAFBF7;cursor:pointer;transition:border-color .15s,background .15s}
+  .drop:hover,.drop.over{border-color:var(--primary);background:var(--soft)}
+  .drop b{display:block;font-size:15px;margin-bottom:4px}
+  .drop span{font-size:12.5px;color:var(--muted)}
+  .drop input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
+  .apercu{margin-top:14px;display:none;gap:14px;align-items:center;background:#F7F8F5;border-radius:12px;padding:12px}
+  .apercu.on{display:flex}
+  .apercu img{width:76px;height:76px;object-fit:cover;border-radius:8px;background:#fff;border:1px solid #E3E6E0}
+  .apercu img[hidden],.apercu .ico[hidden]{display:none}
+  .apercu .ico{width:76px;height:76px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:#fff;border:1px solid #E3E6E0;font-size:11px;font-weight:bold;color:var(--primary)}
+  .apercu div{font-size:12.5px;color:#4C555A;min-width:0}
+  .apercu strong{display:block;font-size:13px;color:var(--ink);word-break:break-word}
+  .apercu .nom{color:var(--accent);font-weight:bold;word-break:break-word}
+  .consent{margin-top:22px;background:#F7F8F5;border-radius:12px;padding:14px 16px;font-size:13px;color:#4C555A}
+  .consent label{display:flex;gap:10px;align-items:flex-start;margin:6px 0}
+  .consent input{margin-top:3px;width:18px;height:18px;flex:none;accent-color:var(--primary)}
+  button{margin:22px 0 8px;width:100%;padding:16px;border:0;border-radius:12px;background:var(--primary);color:#fff;font-size:17px;font-weight:bold;cursor:pointer}
+  button[disabled]{opacity:.6;cursor:wait}
+  .msg{display:none;padding:16px;border-radius:12px;margin:14px 0;font-weight:bold}
+  .msg.ok{display:block;background:var(--soft);border:1px solid var(--line)}
+  .msg.err{display:block;background:#FFF1F0;border:1px solid #F3B8B3;color:#9B1C1C}
+  .msg.wait{display:block;background:#F3F5F0;border:1px solid #DDE0D8;color:#4C555A}
+  .hp{position:absolute;left:-9999px}
+  footer{padding:18px 32px 26px;font-size:11px;color:#6C7871;text-align:center;background:#F1F2ED;margin-top:24px}
+  footer a{color:inherit}
+  @media (max-width:560px){ main{padding:26px 16px 6px} header{padding:16px} .grid{grid-template-columns:1fr} h1{font-size:27px} footer{padding:16px} .shell{margin:0;border-radius:0} }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <img id="logo" src="assets/img/logo-polesup.jpg" alt="Marcel Callo">
+    <div><b>LES ANCIENS DE CALLO</b><span id="sub">Mur de photos · AG du 18 décembre 2026</span></div>
+  </header>
+
+  <main>
+    <div class="kicker">Le mur des anciens · vendredi 18 décembre 2026</div>
+    <h1>Ta photo sur le mur, le soir du 18</h1>
+    <p class="lead">Une photo de ta promo, même mauvaise : nous l'imprimons et nous l'affichons le soir de
+      l'assemblée générale. Si tu as un document scanné (bulletin, atelier, sortie de classe), c'est encore mieux.
+      Tout est rangé par année puis par personne dans le Drive des anciens de Callo.</p>
+
+    <form id="f" novalidate>
+      <fieldset>
+        <legend>Qui dépose <small>les champs marqués * sont obligatoires</small></legend>
+        <div class="grid">
+          <div><label class="f" for="nom">Nom <i>*</i></label><input type="text" id="nom" name="nom" autocomplete="family-name" required></div>
+          <div><label class="f" for="prenom">Prénom <i>*</i></label><input type="text" id="prenom" name="prenom" autocomplete="given-name" required></div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Ton parcours à Callo</legend>
+        <div class="grid">
+          <div><label class="f" for="annee">Année de promo <i>*</i></label><input type="number" id="annee" name="annee" min="1950" max="2027" placeholder="ex. 1996" inputmode="numeric" required></div>
+          <div><label class="f" for="classe">Classe <em>(facultatif)</em></label><input type="text" id="classe" name="classe" placeholder="ex. 1re TE, BTS CCST" maxlength="40"></div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Le document</legend>
+        <div><label class="f" for="titre">Nom du document <i>*</i></label>
+          <input type="text" id="titre" name="titre" placeholder="ex. Atelier mécanique 1994" maxlength="80" required>
+        </div>
+        <div style="margin-top:12px">
+          <label class="f" for="fichier">Fichier <i>*</i> <em>(photo ou PDF, 15 Mo maximum)</em></label>
+          <label class="drop" id="drop" for="fichier">
+            <b>Clique pour choisir un fichier</b>
+            <span>ou dépose-le ici · JPG, PNG, HEIC, PDF · une photo de téléphone suffit</span>
+            <input type="file" id="fichier" name="fichier" accept="image/*,application/pdf" required>
+          </label>
+          <div class="apercu" id="apercu">
+            <img id="vignette" alt="" hidden>
+            <div class="ico" id="ico" hidden>PDF</div>
+            <div>
+              <strong id="nomOrigine">—</strong>
+              <span id="poids"></span>
+              <div style="margin-top:6px">Enregistré sous :<br><span class="nom" id="nomFinal">—</span></div>
+            </div>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Un mot libre</legend>
+        <label class="f" for="commentaire">Commentaire <em>(facultatif)</em></label>
+        <textarea id="commentaire" name="commentaire" maxlength="2000" placeholder="Un souvenir, un nom à retrouver, ce que tu es devenu…"></textarea>
+      </fieldset>
+
+      <fieldset>
+        <legend>Te répondre <small>facultatif, pour l'accusé de réception</small></legend>
+        <label class="f" for="email">E-mail</label>
+        <input type="email" id="email" name="email" autocomplete="email" placeholder="prenom.nom@exemple.fr">
+      </fieldset>
+
+      <input class="hp" type="text" id="site_web" name="site_web" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+      <div class="consent">
+        <label><input type="checkbox" id="rgpd" required>
+          <span>J'accepte que cette photo soit imprimée et affichée le soir du 18 décembre 2026, et conservée
+          dans le Drive des anciens de Callo, rangée dans mon année et à mon nom. Je peux demander sa
+          suppression à tout moment en écrivant à l'association. <a data-contact href="#" style="color:var(--primary)">Contact</a> · <a id="ml" href="polesup/mentions-legales.html" style="color:var(--primary)">En savoir plus</a>.</span></label>
+      </div>
+
+      <div id="msg" class="msg" role="status" aria-live="polite"></div>
+      <button type="submit" id="go">Déposer ma photo</button>
+      <p style="font-size:12px;color:var(--muted);text-align:center;margin:0">Aucun compte n'est nécessaire. Tu peux aussi répondre au mail en joignant le fichier.</p>
+    </form>
+  </main>
+
+  <footer>
+    <a id="back" href="polesup/index.html" style="color:inherit">← Retour au site</a> ·
+    Les Anciens de Callo · Lycée Marcel Callo &amp; Pôle Sup Callo · 21 avenue Étienne Gascon, 35600 Redon
+  </footer>
+</div>
+
+<script src="assets/js/config.js"></script>
+<script src="assets/js/main.js"></script>
+<script>
+/* ============================ RÉGLAGES ============================ */
+const ENDPOINT = (window.CALLO && window.CALLO.ENDPOINT) || "";
+const MAX_OCTETS = 15 * 1024 * 1024;   // 15 Mo avant traitement
+const MAX_COTE   = 1800;               // les photos sont réduites à 1800 px de côté
+const QUALITE    = 0.86;
+/* ================================================================== */
+
+const qs = new URLSearchParams(location.search);
+const ecole = (qs.get("ecole") || "").toLowerCase();
+if (ecole === "lycee") {
+  document.body.classList.add("lycee");
+  document.getElementById("logo").src = "assets/img/logo-lycee.jpg";
+  document.getElementById("logo").alt = "Lycée Marcel Callo Redon";
+  document.getElementById("sub").textContent = "Lycée Marcel Callo · Mur de photos du 18 décembre 2026";
+  document.getElementById("ml").href = "lycee/mentions-legales.html";
+  document.getElementById("back").href = "lycee/index.html";
+}
+
+/* ---------- mêmes règles de nommage que le script Google ---------- */
+const sansAccents = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const propre = (s) => sansAccents(s).replace(/[\\/:*?"<>|#%{}~&]/g, " ").replace(/\s+/g, " ").trim();
+const nomDossier = (nom, prenom) => {
+  const n = propre(nom).toUpperCase();
+  const p = propre(prenom).toLowerCase().replace(/(^|[\s-])([a-z])/g, (_, sep, c) => sep + c.toUpperCase());
+  return (n + " " + p).trim() || "SANS NOM";
+};
+const nomFichierFinal = (annee, nom, prenom, classe, titre, ext) => {
+  const morceaux = [annee, nomDossier(nom, prenom), propre(classe), propre(titre)].filter(Boolean);
+  return morceaux.join(" - ") + (ext || "");
+};
+
+/* ------------------------- aperçu du fichier ---------------------- */
+const f = document.getElementById("f"), msg = document.getElementById("msg"), go = document.getElementById("go");
+const drop = document.getElementById("drop"), input = document.getElementById("fichier");
+const box = document.getElementById("apercu"), vign = document.getElementById("vignette"), ico = document.getElementById("ico");
+let fichier = null, base64 = "", extFinal = "", tailleFinale = 0;
+
+function montrer(type, texte) {
+  msg.className = "msg " + type;
+  msg.textContent = texte;
+  msg.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+const mo = (o) => (o / 1048576).toFixed(1).replace(".", ",") + " Mo";
+
+["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", (e) => {
+  if (e.dataTransfer.files && e.dataTransfer.files[0]) { input.files = e.dataTransfer.files; traiter(); }
+});
+input.addEventListener("change", traiter);
+document.getElementById("nom").addEventListener("input", majNom);
+document.getElementById("prenom").addEventListener("input", majNom);
+document.getElementById("annee").addEventListener("input", majNom);
+document.getElementById("classe").addEventListener("input", majNom);
+document.getElementById("titre").addEventListener("input", majNom);
+
+function majNom() {
+  if (!fichier) return;
+  const v = (id) => document.getElementById(id).value;
+  document.getElementById("nomFinal").textContent =
+    nomFichierFinal(v("annee").trim(), v("nom").trim(), v("prenom").trim(), v("classe").trim(), v("titre").trim(), extFinal);
+}
+
+function lireFichier(blob) {
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => res(String(fr.result).split(",")[1] || "");
+    fr.onerror = () => rej(new Error("lecture impossible"));
+    fr.readAsDataURL(blob);
+  });
+}
+
+async function traiter() {
+  msg.className = "msg";
+  fichier = input.files && input.files[0];
+  if (!fichier) return;
+  const nom = fichier.name || "";
+  const ext = (nom.match(/\.[a-z0-9]{2,5}$/i) || [""])[0].toLowerCase();
+  const estImage = /^image\//.test(fichier.type) || /\.(jpe?g|png|heic|heif|webp|gif)$/i.test(nom);
+
+  if (fichier.size > MAX_OCTETS) {
+    montrer("err", "Ce fichier fait " + mo(fichier.size) + " : au-delà de 15 Mo. Réduis la photo ou envoie-la par mail.");
+    input.value = ""; fichier = null; box.classList.remove("on");
+    return;
+  }
+  go.disabled = true;
+  go.textContent = "Préparation du fichier…";
+  try {
+    if (estImage) {
+      /* Réduction dans le navigateur : une photo de téléphone de 4 Mo tombe à ~400 Ko,
+         ce qui évite les coupures et accélère l'envoi. */
+      const img = new Image();
+      const url = URL.createObjectURL(fichier);
+      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+      const ratio = Math.min(1, MAX_COTE / Math.max(img.width, img.height));
+      const w = Math.round(img.width * ratio), h = Math.round(img.height * ratio);
+      const cv = document.createElement("canvas");
+      cv.width = w; cv.height = h;
+      cv.getContext("2d").drawImage(img, 0, 0, w, h);
+      const blob = await new Promise((res) => cv.toBlob(res, "image/jpeg", QUALITE));
+      URL.revokeObjectURL(url);
+      base64 = await lireFichier(blob);
+      tailleFinale = Math.round(base64.length * 0.75);
+      extFinal = ".jpg";
+      vign.src = "data:image/jpeg;base64," + base64;
+      vign.hidden = false; ico.hidden = true;
+    } else {
+      base64 = await lireFichier(fichier);
+      tailleFinale = fichier.size;
+      extFinal = ext || ".pdf";
+      vign.hidden = true; ico.hidden = false;
+    }
+    document.getElementById("nomOrigine").textContent = nom;
+    document.getElementById("poids").textContent = mo(fichier.size) + " → " + mo(tailleFinale) + " envoyé";
+    box.classList.add("on");
+    majNom();
+  } catch (err) {
+    montrer("err", "Impossible de lire ce fichier. Essaie un JPG ou un PDF.");
+    fichier = null; box.classList.remove("on");
+  } finally {
+    go.disabled = false;
+    go.textContent = "Déposer ma photo";
+  }
+}
+
+/* ---------------------------- envoi ------------------------------- */
+const ref = "MP" + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase();
+
+f.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (document.getElementById("site_web").value) return;          // anti-spam
+  if (!base64 || !fichier) { montrer("err", "Choisis d'abord le fichier à déposer."); return; }
+  if (!f.checkValidity()) {
+    const bad = f.querySelector(":invalid");
+    montrer("err", bad && bad.id === "rgpd"
+      ? "Merci de cocher la case d'accord pour l'affichage de ta photo."
+      : "Merci de compléter les champs obligatoires (*).");
+    if (bad) bad.focus();
+    return;
+  }
+  const v = (id) => document.getElementById(id).value.trim();
+  const payload = {
+    type: "photo",
+    ref: ref,
+    nom: v("nom").toUpperCase(),
+    prenom: v("prenom"),
+    annee: v("annee"),
+    classe: v("classe"),
+    titre: v("titre"),
+    commentaire: v("commentaire"),
+    email: v("email").toLowerCase(),
+    nom_fichier: nomFichierFinal(v("annee"), v("nom"), v("prenom"), v("classe"), v("titre"), extFinal),
+    fichier_mime: extFinal === ".pdf" ? "application/pdf" : "image/jpeg",
+    fichier_ext: extFinal,
+    fichier_donnees: base64,
+    source: (window.calloOrigine && window.calloOrigine()) || qs.get("utm_source") || "mur-photos"
+  };
+
+  go.disabled = true; go.textContent = "Envoi en cours…";
+  montrer("wait", "Envoi de ta photo (" + mo(tailleFinale) + ")… Ne ferme pas cette page.");
+  if (window.calloTrack) window.calloTrack("photo_submit", { taille: tailleFinale });
+
+  try {
+    if (!ENDPOINT || ENDPOINT.indexOf("http") !== 0) throw new Error("endpoint absent");
+    /* text/plain évite la requête préalable CORS ; Apps Script lit e.postData.contents */
+    await fetch(ENDPOINT, {
+      method: "POST", mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+    const confirme = await verifierEnvoi(ref);
+    f.querySelectorAll("fieldset,.consent,button,p").forEach((el) => (el.style.display = "none"));
+    const h1 = document.querySelector("main h1");
+    if (h1) h1.textContent = "Merci " + payload.prenom + " !";
+    document.querySelector("main .lead").style.display = "none";
+    montrer("ok", "Ta photo est arrivée dans le Drive des anciens, rangée dans " + payload.annee
+      + " à ton nom. Elle sera imprimée et affichée le soir du 18 décembre."
+      + (confirme === false ? " (Si tu ne reçois pas d'accusé de réception d'ici ce soir, écris-nous.)" : ""));
+    if (window.calloTrack) window.calloTrack("photo_ok", { annee: payload.annee });
+  } catch (err) {
+    go.disabled = false; go.textContent = "Déposer ma photo";
+    montrer("err", "L'envoi n'a pas abouti. Vérifie ta connexion et réessaie — ou réponds au mail des anciens en joignant le fichier.");
+    if (window.calloTrack) window.calloTrack("photo_error", {});
+  }
+});
+
+/* Vérification : le script note la référence dans sa feuille ; on la relit.
+   Si la lecture échoue (réseau, CORS), on ne bloque pas : on garde le message
+   optimiste et l'accusé de réception par mail tranchera. */
+async function verifierEnvoi(r) {
+  if (!ENDPOINT) return null;
+  /* fetch() en mode no-cors attend déjà la réponse du serveur : le dépôt est
+     terminé quand on arrive ici. Trois relances suffisent.
+     true  = le serveur confirme la référence
+     false = le serveur a répondu mais ne la connaît pas (vrai problème)
+     null  = on n'a pas pu vérifier (réseau, CORS) : on ne dramatise pas */
+  let aRepondu = false;
+  for (let i = 0; i < 3; i++) {
+    await new Promise((res) => setTimeout(res, 1000));
+    try {
+      const rep = await fetch(ENDPOINT + "?action=photo_ref&ref=" + encodeURIComponent(r), { mode: "cors", cache: "no-store" });
+      const j = await rep.json();
+      if (j && j.ok) { aRepondu = true; if (j.trouve) return true; }
+    } catch (err) { /* on réessaie */ }
+  }
+  return aRepondu ? false : null;
+}
+</script>
+</body>
+</html>

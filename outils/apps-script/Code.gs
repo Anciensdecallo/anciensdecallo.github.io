@@ -50,6 +50,18 @@ var CODE_PARTAGE = "";
 // toujours ouverte : elle doit fonctionner depuis le navigateur du visiteur.
 var JETON_KPI = "";
 
+// --------------------- MUR DE PHOTOS (AG du 18/12/2026) --------------
+// Dossier racine, créé dans le Drive du compte qui déploie ce script.
+var RACINE_MUR = "Mur-Photos-18-12-26";
+var ONGLET_PHOTOS = "Photos";
+var ENTETES_PHOTOS = ["Date", "Réf", "Nom", "Prénom", "Année", "Classe", "Titre",
+                      "Fichier", "Octets", "Lien", "E-mail", "Commentaire"];
+// Personnes qui ont accès au dossier (éditeurs, ajoutés au premier dépôt).
+// AJOUTER ICI l'adresse de Timothée.
+var PARTAGES_MUR = ["d.bougreau@lyceemarcelcallo.org"];
+// Taille maximale du fichier décodé. Le site réduit déjà les photos à 1800 px.
+var TAILLE_MAX_PHOTO = 20 * 1024 * 1024;
+
 // --------------------------- POINTS D'ENTRÉE ------------------------
 
 function doPost(e) {
@@ -65,6 +77,10 @@ function doPost(e) {
 
     // Piège anti-spam : champ invisible rempli par un robot.
     if (d.site_web) return reponse({ ok: true, ignore: true });
+
+    // Dépôt d'une photo du mur des anciens (page mur-photos.html).
+    // Traité à part : ni accusé « inscription », ni ligne dans l'onglet Inscriptions.
+    if (d.type === "photo") return traiterPhoto(d);
     if (CODE_PARTAGE && d.secret !== CODE_PARTAGE) {
       return reponse({ ok: false, erreur: "mot de passe invalide" });
     }
@@ -129,6 +145,15 @@ function doGet(e) {
     try {
       var t = construireKpi();
       return reponse({ ok: true, onglet: ONGLET_KPI, lignes: t.length, tableau: t });
+    } catch (err) {
+      return reponse({ ok: false, erreur: String(err) });
+    }
+  }
+  // Confirmation de dépôt d'une photo : le site relit sa référence.
+  // Ne renvoie AUCUNE donnée personnelle, seulement l'existence du dépôt.
+  if (p.action === "photo_ref") {
+    try {
+      return reponse({ ok: true, trouve: photoRefExiste(String(p.ref || "")) });
     } catch (err) {
       return reponse({ ok: false, erreur: String(err) });
     }
@@ -636,4 +661,220 @@ function construireKpi() {
   s.setFrozenRows(1);
   s.autoResizeColumns(1, 6);
   return lignes;
+}
+
+
+// ====================== MUR DE PHOTOS : TRAITEMENT ========================
+// Range un dépôt dans :
+//   <Drive>/Mur-Photos-18-12-26/<ANNÉE>/<NOM Prénom>/
+//        ANNÉE - NOM Prénom - Classe - Titre.ext
+//        fiche ANNÉE - NOM Prénom - Classe - Titre.ext.txt
+// Le nom du fichier est construit à partir des champs saisis : c'est ce que
+// Google Forms ne savait pas faire.
+
+function traiterPhoto(d) {
+  var nom = String(d.nom || "").trim();
+  var prenom = String(d.prenom || "").trim();
+  var titre = String(d.titre || "").trim();
+  var classe = String(d.classe || "").trim();
+  var ref = String(d.ref || "").trim();
+  var donnees = String(d.fichier_donnees || "");
+
+  if (!nom || !prenom || !donnees) return reponse({ ok: false, erreur: "champs manquants" });
+
+  var octets;
+  try { octets = Utilities.base64Decode(donnees); }
+  catch (err) { return reponse({ ok: false, erreur: "fichier illisible" }); }
+  if (!octets.length) return reponse({ ok: false, erreur: "fichier vide" });
+  if (octets.length > TAILLE_MAX_PHOTO) return reponse({ ok: false, erreur: "fichier trop lourd" });
+
+  var annee = anneeMur(d.annee);
+  var ext = /^\.[a-z0-9]{2,5}$/i.test(String(d.fichier_ext || ""))
+    ? String(d.fichier_ext).toLowerCase() : ".jpg";
+  var mime = String(d.fichier_mime || "image/jpeg");
+  var personne = nomDossierMur(nom, prenom);
+
+  var dossierAnnee = sousDossierMur(racineMur(), annee);
+  var dossierPers = sousDossierMur(dossierAnnee, personne);
+  var nomFichier = nomUniqueMur(dossierPers, nomFichierMur(annee, personne, classe, titre, ext));
+
+  var fichier = dossierPers.createFile(Utilities.newBlob(octets, mime, nomFichier));
+  try {
+    dossierPers.createFile("fiche " + nomFichier + ".txt",
+      texteFicheMur(d, annee, nomFichier, octets.length));
+  } catch (err) { /* la photo est enregistrée : la fiche n'est qu'un confort */ }
+
+  try { enregistrerPhotoMur(d, ref, annee, nomFichier, octets.length, fichier.getUrl()); }
+  catch (err) { /* un journal en échec ne doit jamais annuler le dépôt */ }
+
+  try { partagerMur(racineMur()); } catch (err) {}
+  try { accuserPhoto(d, nomFichier); } catch (err) {}
+  try { prevenirPhoto(d, annee, nomFichier, fichier.getUrl(), octets.length); } catch (err) {}
+
+  return reponse({ ok: true, ref: ref, nom: nomFichier, annee: annee,
+                   dossier: annee + "/" + personne });
+}
+
+// ------------------------------- DOSSIERS ---------------------------------
+function racineMur() {
+  var it = DriveApp.getFoldersByName(RACINE_MUR);
+  return it.hasNext() ? it.next() : DriveApp.createFolder(RACINE_MUR);
+}
+
+function sousDossierMur(parent, nom) {
+  var it = parent.getFoldersByName(nom);
+  return it.hasNext() ? it.next() : parent.createFolder(nom);
+}
+
+// Le dossier racine est partagé avec le comité, une fois pour toutes.
+function partagerMur(dossier) {
+  for (var i = 0; i < PARTAGES_MUR.length; i++) {
+    var adresse = String(PARTAGES_MUR[i] || "").trim();
+    if (!adresse || adresse.indexOf("@") < 0) continue;
+    try { dossier.addEditor(adresse); } catch (err) { /* déjà partagé */ }
+  }
+}
+
+// ---------------------------- NOMS DE FICHIERS ----------------------------
+// Mêmes règles que la page du site (mur-photos.html), sinon l'aperçu mentirait.
+
+function sansAccentsMur(s) {
+  return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+function propreMur(s, max) {
+  var t = sansAccentsMur(s)
+    .replace(/[\\/:*?"<>|#%{}~&]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (max && t.length > max) t = t.substring(0, max).trim();
+  return t;
+}
+
+function nomDossierMur(nom, prenom) {
+  var n = propreMur(nom, 40).toUpperCase();
+  var p = propreMur(prenom, 30).toLowerCase().replace(/(^|[\s-])([a-z])/g,
+    function (_, sep, c) { return sep + c.toUpperCase(); });
+  return (n + " " + p).trim() || "SANS NOM";
+}
+
+// "Bac 1996", "1996 :BEP électrotechnique", "de 1997 à 1999" -> "1996" ;
+// "96" -> "1996" ; illisible -> "Annee a preciser" (jamais devinée).
+function anneeMur(txt) {
+  var m = String(txt || "").match(/(19[5-9]\d|20[0-2]\d)/);
+  if (m) return m[1];
+  var d = String(txt || "").match(/\b(\d{2})\b/);
+  if (d) {
+    var n = parseInt(d[1], 10);
+    if (n >= 50 && n <= 99) return "19" + d[1];
+    if (n <= 26) return "20" + ("0" + d[1]).slice(-2);
+  }
+  return "Annee a preciser";
+}
+
+function nomFichierMur(annee, personne, classe, titre, ext) {
+  var morceaux = [annee, personne, propreMur(classe, 30), propreMur(titre, 60)];
+  var sortie = [];
+  for (var i = 0; i < morceaux.length; i++) if (morceaux[i]) sortie.push(morceaux[i]);
+  return sortie.join(" - ") + (ext || ".jpg");
+}
+
+// Deux dépôts du même titre : "(2)", "(3)"… jamais d'écrasement.
+function nomUniqueMur(dossier, nom) {
+  var m = nom.match(/(\.[a-z0-9]{2,5})$/i);
+  var ext = m ? m[0] : "";
+  var base = ext ? nom.substring(0, nom.length - ext.length) : nom;
+  var essai = nom, n = 2;
+  while (dossier.getFilesByName(essai).hasNext() && n < 50) {
+    essai = base + " (" + n + ")" + ext;
+    n++;
+  }
+  return essai;
+}
+
+function texteFicheMur(d, annee, nomFichier, taille) {
+  return [
+    "MUR DE PHOTOS — AG du 18 décembre 2026",
+    "",
+    "Fichier    : " + nomFichier,
+    "Nom        : " + String(d.nom || ""),
+    "Prénom     : " + String(d.prenom || ""),
+    "Année      : " + String(d.annee || "") + "   (rangée dans : " + annee + ")",
+    "Classe     : " + String(d.classe || "(non précisée)"),
+    "Titre      : " + String(d.titre || ""),
+    "E-mail     : " + String(d.email || "(non fourni)"),
+    "Référence  : " + String(d.ref || ""),
+    "Origine    : " + String(d.source || ""),
+    "Taille     : " + Math.round(taille / 1024) + " Ko",
+    "Reçu le    : " + Utilities.formatDate(new Date(), "Europe/Paris", "dd/MM/yyyy HH:mm"),
+    "",
+    "Commentaire libre :",
+    String(d.commentaire || "(vide)"),
+    ""
+  ].join("\n");
+}
+
+// ------------------------------- JOURNAL ----------------------------------
+function enregistrerPhotoMur(d, ref, annee, nomFichier, taille, lien) {
+  onglet(ONGLET_PHOTOS, ENTETES_PHOTOS).appendRow([
+    new Date(), ref, String(d.nom || ""), String(d.prenom || ""), annee,
+    String(d.classe || ""), String(d.titre || ""), nomFichier, taille, lien,
+    String(d.email || ""), String(d.commentaire || "")
+  ]);
+}
+
+function photoRefExiste(ref) {
+  if (!ref) return false;
+  var s = onglet(ONGLET_PHOTOS, ENTETES_PHOTOS);
+  var l = s.getLastRow();
+  if (l < 2) return false;
+  var vals = s.getRange(2, 2, l - 1, 1).getValues();
+  for (var i = 0; i < vals.length; i++) if (String(vals[i][0]) === ref) return true;
+  return false;
+}
+
+// ------------------------------ COURRIELS ---------------------------------
+function accuserPhoto(d, nomFichier) {
+  var email = String(d.email || "").trim();
+  if (!email || email.indexOf("@") < 1) return;
+  MailApp.sendEmail({
+    to: email,
+    subject: "Votre photo est arrivée — mur des anciens de Callo",
+    body: [
+      "Bonjour " + String(d.prenom || "") + ",",
+      "",
+      "Votre photo est bien arrivée. Elle est enregistrée sous :",
+      "  " + nomFichier,
+      "",
+      "Elle sera imprimée et affichée sur le mur des anciens le soir du vendredi",
+      "18 décembre 2026, au lycée Marcel Callo.",
+      "",
+      "Vous pouvez demander sa suppression à tout moment en répondant à ce message.",
+      "",
+      "Les Anciens de Callo — Lycée Marcel Callo & Pôle Sup Callo, Redon"
+    ].join("\n")
+  });
+}
+
+function prevenirPhoto(d, annee, nomFichier, lien, taille) {
+  MailApp.sendEmail({
+    to: DESTINATAIRES.join(","),
+    subject: "Photo déposée — " + String(d.nom || "") + " " + String(d.prenom || "")
+             + " (" + annee + ") — " + nomFichier,
+    body: [
+      "Nouveau dépôt sur le mur de photos.",
+      "",
+      "Fichier   : " + nomFichier,
+      "Rangé dans: " + RACINE_MUR + "/" + annee + "/" + nomDossierMur(d.nom, d.prenom),
+      "Taille    : " + Math.round(taille / 1024) + " Ko",
+      "Titre     : " + String(d.titre || ""),
+      "Classe    : " + String(d.classe || ""),
+      "E-mail    : " + String(d.email || "(non fourni)"),
+      "",
+      "Commentaire :",
+      String(d.commentaire || "(vide)"),
+      "",
+      "Ouvrir le fichier : " + lien
+    ].join("\n")
+  });
 }
