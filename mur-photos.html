@@ -416,7 +416,8 @@ f.addEventListener("submit", async (e) => {
     if (h1) h1.textContent = "Merci " + payload.prenom + " !";
     document.querySelector("main .lead").style.display = "none";
     montrer("ok", "Ta photo est arrivée dans le Drive des anciens, rangée dans "
-      + anneeNormalisee(payload.annee) + " à ton nom. Elle sera imprimée et affichée le soir du 18 décembre."
+      + anneeNormalisee(payload.annee) + " à ton nom, sous la référence " + payload.ref
+      + ". Elle sera imprimée et affichée le soir du 18 décembre. Garde cette référence : elle permet de retrouver ton dépôt."
       + (confirme === false ? " (Si tu ne reçois pas d'accusé de réception d'ici ce soir, écris-nous.)" : ""));
     if (window.calloTrack) window.calloTrack("photo_ok", { annee: payload.annee });
   } catch (err) {
