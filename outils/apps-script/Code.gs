@@ -54,10 +54,11 @@ var JETON_KPI = "";
 // Dossier racine, créé dans le Drive du compte qui déploie ce script.
 var RACINE_MUR = "Mur-Photos-18-12-26";
 var ONGLET_PHOTOS = "Photos";
-// Ordre demandé : classe, âge, nom, prénom, commentaire — puis les colonnes
-// techniques. L'onglet est RETRIÉ après chaque dépôt sur ces quatre clés.
-var ENTETES_PHOTOS = ["Classe", "Âge", "Nom", "Prénom", "Commentaire", "Année",
-                      "Date", "Fichier", "Taille", "Lien", "Réf", "E-mail"];
+// Ordre demandé : qui (nom, prénom, e-mail), filière, année, âge, commentaire,
+// puis le lien du document et les colonnes techniques.
+// L'onglet est RETRIÉ après chaque dépôt : filière, âge, nom, prénom.
+var ENTETES_PHOTOS = ["Nom", "Prénom", "E-mail", "Filière / classe", "Année", "Âge",
+                      "Commentaire", "Lien", "Fichier", "Taille", "Date", "Réf"];
 // Personnes qui ont accès au dossier racine (ajoutées en éditeurs au premier
 // dépôt). Le dossier vit dans le Drive du compte qui exécute ce script ; les
 // adresses ci-dessous y accèdent, quel que soit ce compte.
@@ -827,18 +828,18 @@ function enregistrerPhotoMur(d, ref, annee, nomFichier, taille, lien) {
   var s = onglet(ONGLET_PHOTOS, ENTETES_PHOTOS);
   var age = parseInt(String(d.age || ""), 10);
   s.appendRow([
-    String(d.classe || ""),                 // 1 Classe
-    isNaN(age) ? "" : age,                  // 2 Âge
-    String(d.nom || ""),                    // 3 Nom
-    String(d.prenom || ""),                 // 4 Prénom
-    String(d.commentaire || ""),            // 5 Commentaire
-    annee,                                  // 6 Année
-    new Date(),                             // 7 Date
-    nomFichier,                             // 8 Fichier
-    Math.round(taille / 1024) + " Ko",      // 9 Taille
-    lien,                                   // 10 Lien
-    ref,                                    // 11 Réf
-    String(d.email || "")                   // 12 E-mail
+    String(d.nom || ""),                    // 1  Nom
+    String(d.prenom || ""),                 // 2  Prénom
+    String(d.email || ""),                  // 3  E-mail
+    String(d.classe || ""),                 // 4  Filière / classe
+    annee,                                  // 5  Année
+    isNaN(age) ? "" : age,                  // 6  Âge
+    String(d.commentaire || ""),            // 7  Commentaire
+    lien,                                   // 8  Lien du document
+    nomFichier,                             // 9  Fichier
+    Math.round(taille / 1024) + " Ko",      // 10 Taille
+    new Date(),                             // 11 Date
+    ref                                     // 12 Réf
   ]);
   trierPhotos(s);
 }
@@ -850,10 +851,10 @@ function trierPhotos(s) {
   if (l < 3) return;
   try {
     s.getRange(2, 1, l - 1, s.getLastColumn()).sort([
-      { column: 1, ascending: true },   // Classe
-      { column: 2, ascending: true },   // Âge
-      { column: 3, ascending: true },   // Nom
-      { column: 4, ascending: true }    // Prénom
+      { column: 4, ascending: true },   // Filière / classe
+      { column: 6, ascending: true },   // Âge
+      { column: 1, ascending: true },   // Nom
+      { column: 2, ascending: true }    // Prénom
     ]);
   } catch (err) { /* un tri raté ne doit pas annuler un dépôt */ }
 }
