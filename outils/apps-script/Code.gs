@@ -723,6 +723,20 @@ function traiterPhoto(d) {
                    dossier: annee + "/" + personne });
 }
 
+/**
+ * Test d'installation, à lancer UNE fois depuis l'éditeur après avoir collé ce
+ * script : vérifie l'accès au Drive, crée le dossier racine s'il manque, et
+ * applique les partages. C'est ce qui déclenche la demande d'autorisation.
+ */
+function testerMur() {
+  var d = racineMur();
+  partagerMur(d);
+  Logger.log("Dossier racine : " + d.getName());
+  Logger.log("Adresse        : " + d.getUrl());
+  Logger.log("Partagé avec   : " + PARTAGES_MUR.join(", "));
+  Logger.log("Tout est prêt : le dépôt de photos peut fonctionner.");
+}
+
 // ------------------------------- DOSSIERS ---------------------------------
 function racineMur() {
   var it = DriveApp.getFoldersByName(RACINE_MUR);
