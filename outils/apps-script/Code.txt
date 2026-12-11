@@ -54,11 +54,18 @@ var JETON_KPI = "";
 // Dossier racine, créé dans le Drive du compte qui déploie ce script.
 var RACINE_MUR = "Mur-Photos-18-12-26";
 var ONGLET_PHOTOS = "Photos";
-var ENTETES_PHOTOS = ["Date", "Réf", "Nom", "Prénom", "Année", "Classe", "Titre",
-                      "Fichier", "Octets", "Lien", "E-mail", "Commentaire"];
-// Personnes qui ont accès au dossier (éditeurs, ajoutés au premier dépôt).
+// Ordre demandé : classe, âge, nom, prénom, commentaire — puis les colonnes
+// techniques. L'onglet est RETRIÉ après chaque dépôt sur ces quatre clés.
+var ENTETES_PHOTOS = ["Classe", "Âge", "Nom", "Prénom", "Commentaire", "Année",
+                      "Date", "Fichier", "Taille", "Lien", "Réf", "E-mail"];
+// Personnes qui ont accès au dossier racine (ajoutées en éditeurs au premier
+// dépôt). Le dossier vit dans le Drive du compte qui exécute ce script ; les
+// adresses ci-dessous y accèdent, quel que soit ce compte.
 // AJOUTER ICI l'adresse de Timothée.
-var PARTAGES_MUR = ["d.bougreau@lyceemarcelcallo.org"];
+var PARTAGES_MUR = [
+  "d.bougreau@lyceemarcelcallo.org",   // Damien
+  "anciensdecallo@gmail.com"           // boîte commune des anciens de Callo
+];
 // Taille maximale du fichier décodé. Le site réduit déjà les photos à 1800 px.
 var TAILLE_MAX_PHOTO = 20 * 1024 * 1024;
 
@@ -801,6 +808,7 @@ function texteFicheMur(d, annee, nomFichier, taille) {
     "Prénom     : " + String(d.prenom || ""),
     "Année      : " + String(d.annee || "") + "   (rangée dans : " + annee + ")",
     "Classe     : " + String(d.classe || "(non précisée)"),
+    "Âge        : " + (String(d.age || "").match(/^\d{1,3}$/) ? String(d.age) + " ans" : "(non précisé)"),
     "Titre      : " + String(d.titre || ""),
     "E-mail     : " + String(d.email || "(non fourni)"),
     "Référence  : " + String(d.ref || ""),
@@ -816,11 +824,38 @@ function texteFicheMur(d, annee, nomFichier, taille) {
 
 // ------------------------------- JOURNAL ----------------------------------
 function enregistrerPhotoMur(d, ref, annee, nomFichier, taille, lien) {
-  onglet(ONGLET_PHOTOS, ENTETES_PHOTOS).appendRow([
-    new Date(), ref, String(d.nom || ""), String(d.prenom || ""), annee,
-    String(d.classe || ""), String(d.titre || ""), nomFichier, taille, lien,
-    String(d.email || ""), String(d.commentaire || "")
+  var s = onglet(ONGLET_PHOTOS, ENTETES_PHOTOS);
+  var age = parseInt(String(d.age || ""), 10);
+  s.appendRow([
+    String(d.classe || ""),                 // 1 Classe
+    isNaN(age) ? "" : age,                  // 2 Âge
+    String(d.nom || ""),                    // 3 Nom
+    String(d.prenom || ""),                 // 4 Prénom
+    String(d.commentaire || ""),            // 5 Commentaire
+    annee,                                  // 6 Année
+    new Date(),                             // 7 Date
+    nomFichier,                             // 8 Fichier
+    Math.round(taille / 1024) + " Ko",      // 9 Taille
+    lien,                                   // 10 Lien
+    ref,                                    // 11 Réf
+    String(d.email || "")                   // 12 E-mail
   ]);
+  trierPhotos(s);
+}
+
+// Trie l'onglet de dépôt : classe, puis âge, puis nom, puis prénom.
+// Un tri à chaque dépôt garde la feuille lisible sans intervention.
+function trierPhotos(s) {
+  var l = s.getLastRow();
+  if (l < 3) return;
+  try {
+    s.getRange(2, 1, l - 1, s.getLastColumn()).sort([
+      { column: 1, ascending: true },   // Classe
+      { column: 2, ascending: true },   // Âge
+      { column: 3, ascending: true },   // Nom
+      { column: 4, ascending: true }    // Prénom
+    ]);
+  } catch (err) { /* un tri raté ne doit pas annuler un dépôt */ }
 }
 
 function photoRefExiste(ref) {
@@ -828,7 +863,11 @@ function photoRefExiste(ref) {
   var s = onglet(ONGLET_PHOTOS, ENTETES_PHOTOS);
   var l = s.getLastRow();
   if (l < 2) return false;
-  var vals = s.getRange(2, 2, l - 1, 1).getValues();
+  // La colonne « Réf » est cherchée par son nom, jamais par sa position :
+  // l'ordre des colonnes de cet onglet a déjà changé une fois.
+  var col = ENTETES_PHOTOS.indexOf("Réf") + 1;
+  if (col < 1) return false;
+  var vals = s.getRange(2, col, l - 1, 1).getValues();
   for (var i = 0; i < vals.length; i++) if (String(vals[i][0]) === ref) return true;
   return false;
 }

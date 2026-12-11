@@ -93,6 +93,7 @@
         <div class="grid">
           <div><label class="f" for="annee">Année de promo <i>*</i></label><input type="number" id="annee" name="annee" min="1950" max="2027" placeholder="ex. 1996" inputmode="numeric" required></div>
           <div><label class="f" for="classe">Classe <em>(facultatif)</em></label><input type="text" id="classe" name="classe" placeholder="ex. 1re TE, BTS CCST" maxlength="40"></div>
+          <div><label class="f" for="age">Âge <em>(facultatif)</em></label><input type="number" id="age" name="age" min="5" max="110" inputmode="numeric" placeholder="ex. 45"></div>
         </div>
       </fieldset>
 
@@ -276,10 +277,33 @@ async function traiter() {
     montrer("err", "Impossible de lire ce fichier. Essaie un JPG ou un PDF.");
     fichier = null; box.classList.remove("on");
   } finally {
-    go.disabled = false;
+    go.disabled = bloque;
     go.textContent = "Déposer ma photo";
   }
 }
+
+/* ------------------- le serveur sait-il recevoir ? ----------------- */
+/* Tant que le script n'a pas été redéployé, il ne connaît pas le type "photo" :
+   le dépôt serait perdu. On le détecte et on ferme le bouton plutôt que de
+   laisser quelqu'un envoyer une photo dans le vide. Si la vérification est
+   impossible (réseau, CORS), on ne bloque rien. */
+async function serveurPret() {
+  if (!ENDPOINT) return null;
+  try {
+    const rep = await fetch(ENDPOINT + "?action=photo_ref&ref=__probe__", { mode: "cors", cache: "no-store" });
+    const j = await rep.json();
+    return j && "trouve" in j;              // le nouveau script répond toujours « trouve »
+  } catch (err) { return null; }            // on n'a pas pu savoir : on laisse passer
+}
+let bloque = false;
+serveurPret().then((pret) => {
+  if (pret !== false) return;
+  bloque = true;
+  go.disabled = true;
+  msg.className = "msg err";
+  msg.textContent = "Le dépôt de photos n'est pas encore activé sur ce site. En attendant, réponds au "
+    + "mail des anciens en joignant ton fichier : il sera rangé de la même façon.";
+});
 
 /* ---------------------------- envoi ------------------------------- */
 const ref = "MP" + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase();
@@ -287,6 +311,7 @@ const ref = "MP" + Date.now().toString(36).toUpperCase() + Math.random().toStrin
 f.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (document.getElementById("site_web").value) return;          // anti-spam
+  if (bloque) return;                                             // serveur non prêt
   if (!base64 || !fichier) { montrer("err", "Choisis d'abord le fichier à déposer."); return; }
   if (!f.checkValidity()) {
     const bad = f.querySelector(":invalid");
@@ -304,6 +329,7 @@ f.addEventListener("submit", async (e) => {
     prenom: v("prenom"),
     annee: v("annee"),
     classe: v("classe"),
+    age: v("age"),
     titre: v("titre"),
     commentaire: v("commentaire"),
     email: v("email").toLowerCase(),

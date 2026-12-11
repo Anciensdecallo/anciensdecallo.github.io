@@ -205,9 +205,17 @@ commentaire).
    demande l'accès à vos fichiers Drive. C'est indispensable pour créer les dossiers et y écrire.
    Si l'écran dit « Google n'a pas validé cette application », cliquer sur *Paramètres avancés* →
    *Accéder à …* : c'est normal pour un script personnel.
-4. **Ajouter Timothée** dans la constante `PARTAGES_MUR` (adresse à compléter), puis redéployer.
-   Le dossier racine est partagé en **éditeurs** automatiquement au premier dépôt : sans cette
-   adresse, il n'a aucun accès.
+4. **Vérifier `PARTAGES_MUR`** : le dossier racine est partagé en **éditeurs** à ces adresses,
+   automatiquement, à chaque dépôt. Il contient déjà Damien (`d.bougreau@lyceemarcelcallo.org`) et
+   la boîte commune (`anciensdecallo@gmail.com`). **Ajouter Timothée** (adresse à compléter), puis
+   redéployer.
+
+   **Où vit le dossier :** dans le Drive du compte qui exécute le script (celui qui déploie). Les
+   autres adresses de `PARTAGES_MUR` y accèdent par le partage, et le voient dans
+   « Partagés avec moi ». Pour qu'il apparaisse aussi dans **Mon Drive**, chacun fait deux clics :
+   clic droit sur `Mur-Photos-18-12-26` → *Organiser* → *Ajouter un raccourci à Mon Drive*.
+   Le raccourci est permanent et pointe toujours vers le vrai dossier, quel que soit le compte qui
+   reçoit les dépôts.
 
 ### Vérifier que ça marche
 
